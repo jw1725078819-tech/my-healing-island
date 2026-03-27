@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>寻找你的内在疗愈岛屿</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-bg: #f8fbfe;
+            --text-main: #444;
+            --text-light: #888;
+            --accent-color: #8cb8c9;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+        body { background-color: #eef2f5; color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 480px; min-height: 100vh; background: #ffffff; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+        
+        .page { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 30px; text-align: center; animation: fadeIn 0.6s ease-out; }
+        .page.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* 首页 */
+        .title { font-size: 26px; font-weight: bold; margin-bottom: 20px; color: var(--accent-color); letter-spacing: 2px; }
+        .intro { font-size: 15px; color: var(--text-light); line-height: 1.8; margin-bottom: 50px; }
+        
+        /* 按钮 */
+        .btn { background-color: var(--accent-color); color: white; border: none; padding: 14px 40px; font-size: 16px; border-radius: 30px; cursor: pointer; transition: 0.3s; width: 220px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(140, 184, 201, 0.3); }
+        .btn:active { transform: scale(0.95); }
+
+        /* 答题 */
+        .progress { font-size: 13px; color: var(--accent-color); margin-bottom: 20px; font-weight: bold; }
+        .question-text { font-size: 19px; font-weight: bold; margin-bottom: 40px; text-align: left; width: 100%; color: #333; line-height: 1.5; }
+        .options { width: 100%; display: flex; flex-direction: column; gap: 15px; }
+        .option { background-color: #f0f4f7; padding: 16px 20px; border-radius: 15px; font-size: 15px; text-align: left; cursor: pointer; transition: 0.3s; border: 1px solid transparent; }
+        .option:hover { background-color: #e2ebf0; border-color: var(--accent-color); }
+
+        /* 结果海报区 (用于合成图) */
+        #poster { background: #fff; padding: 40px 25px; width: 100%; display: flex; flex-direction: column; align-items: center; }
+        .result-img-box { width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; margin-bottom: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .result-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .result-title { font-size: 24px; font-weight: bold; margin-bottom: 15px; letter-spacing: 1px; }
+        .result-desc { font-size: 15px; line-height: 1.8; color: #555; margin-bottom: 30px; padding: 0 10px; font-style: italic; }
+        .poster-footer { margin-top: 20px; font-size: 12px; color: #bbb; border-top: 1px dashed #eee; pt: 20px; width: 100%; }
+
+        /* 弹窗预览 */
+        #preview-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 100; flex-direction: column; align-items: center; justify-content: center; }
+        #final-canvas-img { width: 85%; border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .close-hint { color: #fff; margin-top: 20px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="page-start" class="page active">
+        <h1 class="title">寻找你的内在疗愈岛屿</h1>
+        <p class="intro">如果灵魂是一片海洋，<br>那此刻的你栖息在哪个坐标？<br>让我们一起出发，<br>寻找那座属于你的隐秘岛屿。</p>
+        <button class="btn" onclick="startTest()">开始旅程</button>
+    </div>
+
+    <div id="page-quiz" class="page">
+        <div class="progress" id="progressText">01 / 10</div>
+        <div class="question-text" id="questionText">...</div>
+        <div class="options" id="optionsContainer"></div>
+    </div>
+
+    <div id="page-result" class="page">
+        <div id="poster">
+            <div class="result-img-box">
+                <img src="" id="resImg">
+            </div>
+            <h2 class="result-title" id="resTitle"></h2>
+            <p class="result-desc" id="resDesc"></p>
+            <div class="poster-footer">
+                <p>扫码寻找你的内在岛屿 · 🌊</p>
+            </div>
+        </div>
+        <button class="btn" onclick="generatePoster()">生成分享卡片</button>
+        <button class="btn" style="background: none; color: #aaa; box-shadow: none;" onclick="location.reload()">重新测试</button>
+    </div>
+</div>
+
+<div id="preview-modal" onclick="this.style.display='none'">
+    <img src="" id="final-canvas-img">
+    <p class="close-hint">长按保存图片，点击空白处关闭</p>
+</div>
+
+<script>
+    const questions = [
+        { q: "1. 这是一个难得的休息日，你希望叫醒你的是？", options: [{t:"透过窗帘缝隙洒进来的温暖阳光",s:1}, {t:"窗外淅淅沥沥、有节奏的雨声",s:2}, {t:"厨房里飘来的咖啡或烤面包香气",s:3}, {t:"远处传来的几声清脆鸟鸣",s:4}] },
+        { q: "2. 推开门，你发现自己走进了一片森林，最吸引你注意的是？", options: [{t:"树叶间漏下的斑驳光影",s:1}, {t:"脚下厚厚、软绵绵的青苔",s:2}, {t:"隐藏在灌木丛中的发光蘑菇",s:3}, {t:"一条不知通向何方的潺潺小溪",s:4}] },
+        { q: "3. 走着走着，突然下起了大雨，你会怎么做？", options: [{t:"赶紧找个巨大的树洞或岩石躲起来",s:1}, {t:"撑起一把随身带的透明雨伞",s:2}, {t:"干脆淋一会儿雨，感受雨水冲刷",s:3}, {t:"找一片巨大的芭蕉叶顶在头上",s:4}] },
+        { q: "4. 雨停了，你感到有些口渴，树墩上刚好有一杯饮品，你希望是？", options: [{t:"一杯冒着热气的洋甘菊茶",s:1}, {t:"一杯清爽的加冰气泡水",s:2}, {t:"一杯浓郁香甜的热可可",s:3}, {t:"一杯微甜的常温牛奶",s:4}] },
+        { q: "5. 此时，一只小动物向你走来，你直觉它会是？", options: [{t:"一只慵懒伸懒腰的橘猫",s:1}, {t:"一只活泼摇尾巴的小狗",s:2}, {t:"一只动作轻盈的小鹿",s:3}, {t:"一只停在枝头的蓝色小鸟",s:4}] },
+        { q: "6. 小动物给了你一个信封，里面的信纸是什么颜色的？", options: [{t:"温暖的米黄色",s:1}, {t:"宁静的湖蓝色",s:2}, {t:"治愈的薄荷绿",s:3}, {t:"温柔的晚霞粉",s:4}] },
+        { q: "7. 如果现在可以拥有一种超能力，你最想拥有什么？", options: [{t:"能听懂所有植物说话的能力",s:1}, {t:"瞬间移动到想见的人身边",s:2}, {t:"让时间暂停十分钟的能力",s:3}, {t:"能够把烦恼变成肥皂泡吹走",s:4}] },
+        { q: "8. 太阳快下山了，你最想在哪里看一场日落？", options: [{t:"辽阔无人的海边沙滩",s:1}, {t:"城市最高楼的天台",s:2}, {t:"视野开阔的山顶草坪",s:3}, {t:"自己家温馨的阳台上",s:4}] },
+        { q: "9. 夜幕降临，如果夜空中只能保留一样东西，你会选择？", options: [{t:"一轮皎洁明亮的满月",s:1}, {t:"一条璀璨浩瀚的银河",s:2}, {t:"偶尔划过天际的流星",s:3}, {t:"一盏为你亮着的指路明灯",s:4}] },
+        { q: "10. 旅程即将结束，你准备睡去，入睡前你会在心里对自己说？", options: [{t:"“今天辛苦了，你做得很棒。”",s:1}, {t:"“明天又是崭新的一天。”",s:2}, {t:"“什么都不去想了，晚安。”",s:3}, {t:"“希望能在梦里遇见美好的事物。”",s:4}] }
+    ];
+
+    const results = [
+        { max: 15, title: "暖阳玻璃岛", color: "#F7C873", desc: "“允许自己偶尔停下来也是一种勇敢，在这个避风港里心安理得地睡个好觉吧。”", img: "image_0.png" },
+        { max: 22, title: "微风风铃岛", color: "#85C7B3", desc: "“你本就生如飞鸟，无需给自己打造牢笼，让清风替你吹散那些缠绕的思绪。”", img: "wind_island.png" },
+        { max: 28, title: "深海秘境岛", color: "#4A6E8C", desc: "“你的敏感并非脆弱，而是感知世界最细腻的天赋，在这里安心拥抱真实的自己。”", img: "deep_sea_island.png" },
+        { max: 34, title: "云端花园岛", color: "#D9A5B3", desc: "“慢慢来不要急，你正走在属于自己的时区里，所有的失去都会以另一种方式归来。”", img: "cloud_island.png" },
+        { max: 40, title: "星光露营岛", color: "#2C3E50", desc: "“保持你那颗纯真又炽热的心去热爱世界，宇宙的繁星都在为你闪烁。”", img: "star_island.png" }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    function startTest() {
+        document.getElementById('page-start').classList.remove('active');
+        document.getElementById('page-quiz').classList.add('active');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[current];
+        document.getElementById('progressText').innerText = `${String(current+1).padStart(2,'0')} / 10`;
+        document.getElementById('questionText').innerText = q.q;
+        let html = '';
+        q.options.forEach(opt => {
+            html += `<div class="option" onclick="next(${opt.s})">${opt.t}</div>`;
+        });
+        document.getElementById('optionsContainer').innerHTML = html;
+    }
+
+    function next(s) {
+        score += s;
+        current++;
+        if(current < 10) showQuestion();
+        else showResult();
+    }
+
+    function showResult() {
+        document.getElementById('page-quiz').classList.remove('active');
+        document.getElementById('page-result').classList.add('active');
+        const res = results.find(r => score <= r.max);
+        document.getElementById('resImg').src = res.img;
+        document.getElementById('resTitle').innerText = res.title;
+        document.getElementById('resTitle').style.color = res.color;
+        document.getElementById('resDesc').innerText = res.desc;
+    }
+
+    // 合成海报功能
+    function generatePoster() {
+        const poster = document.getElementById('poster');
+        html2canvas(poster, { useCORS: true, backgroundColor: "#ffffff" }).then(canvas => {
+            const base64Img = canvas.toDataURL("image/png");
+            document.getElementById('final-canvas-img').src = base64Img;
+            document.getElementById('preview-modal').style.display = 'flex';
+        });
+    }
+</script>
+
+</body>
+</html>
